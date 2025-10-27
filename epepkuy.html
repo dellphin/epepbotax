@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Top-Down Shooter</title>
+    
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #2c3e50;
+        }
+        #gameArea {
+            width: 600px;
+            height: 400px;
+            background-color: #34495e; /* Latar belakang area bermain */
+            border: 5px solid #ecf0f1;
+            position: relative; /* Penting untuk penempatan objek */
+            overflow: hidden;
+        }
+        #player {
+            width: 30px;
+            height: 30px;
+            background-color: #e74c3c; /* Pemain: Merah */
+            position: absolute;
+            left: 285px;
+            top: 360px;
+            border-radius: 5px;
+            transition: transform 0.05s linear; /* Untuk pergerakan halus */
+        }
+        .missile {
+            width: 4px;
+            height: 12px;
+            background-color: #f1c40f; /* Rudal: Kuning */
+            position: absolute;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gameArea">
+        <div id="player"></div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const player = document.getElementById('player');
+        let playerX = 285;
+        let playerY = 360;
+        const speed = 5;
+        const missiles = [];
+
+        // 1. Mengontrol Pergerakan Pemain
+        const keysPressed = {};
+        document.addEventListener('keydown', (e) => {
+            keysPressed[e.key] = true;
+        });
+        document.addEventListener('keyup', (e) => {
+            keysPressed[e.key] = false;
+        });
+
+        function updatePlayerPosition() {
+            // Kontrol WASD atau panah
+            if (keysPressed['w'] || keysPressed['ArrowUp']) playerY -= speed;
+            if (keysPressed['s'] || keysPressed['ArrowDown']) playerY += speed;
+            if (keysPressed['a'] || keysPressed['ArrowLeft']) playerX -= speed;
+            if (keysPressed['d'] || keysPressed['ArrowRight']) playerX += speed;
+
+            // Batasi pemain agar tidak keluar dari area
+            playerX = Math.max(0, Math.min(gameArea.clientWidth - player.clientWidth, playerX));
+            playerY = Math.max(0, Math.min(gameArea.clientHeight - player.clientHeight, playerY));
+
+            player.style.left = playerX + 'px';
+            player.style.top = playerY + 'px';
+        }
+
+        // 2. Menembakkan Rudal (Missile)
+        document.addEventListener('space', shootMissile);
+        document.addEventListener('click', shootMissile);
+
+        function shootMissile() {
+            const missile = document.createElement('div');
+            missile.classList.add('missile');
+            
+            // Posisi awal rudal dari tengah pemain
+            let missileX = playerX + (player.clientWidth / 2) - (missile.clientWidth / 2);
+            let missileY = playerY - 10;
+            
+            missile.style.left = missileX + 'px';
+            missile.style.top = missileY + 'px';
+
+            gameArea.appendChild(missile);
+            missiles.push({ element: missile, y: missileY });
+        }
+
+        // 3. Mengupdate Logika Game Utama (Loop)
+        function gameLoop() {
+            updatePlayerPosition();
+            
+            // Pergerakan Rudal
+            for (let i = 0; i < missiles.length; i++) {
+                missiles[i].y -= 8; // Kecepatan rudal ke atas
+                missiles[i].element.style.top = missiles[i].y + 'px';
+
+                // Hapus rudal jika sudah keluar layar
+                if (missiles[i].y < 0) {
+                    gameArea.removeChild(missiles[i].element);
+                    missiles.splice(i, 1);
+                    i--; 
+                }
+            }
+
+            // Meminta browser untuk memanggil fungsi ini lagi pada frame berikutnya
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Mulai Loop Game
+        gameLoop();
+    </script>
+
+</body>
+</html>
